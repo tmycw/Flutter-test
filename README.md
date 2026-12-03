@@ -80,6 +80,8 @@ GitHub Actions 方案（`.github/workflows/build-ios.yml`）也可用于**公开
 
 正式出包需在仓库 Secrets 配置 `IOS_CERTIFICATE`(.p12 base64)、`IOS_CERTIFICATE_PASSWORD`、`IOS_PROVISIONING_PROFILE`(base64)、`IOS_TEAM_ID`。触发方式：Actions 手动运行，或 `git tag v1.0 && git push --tags`。
 
+> 如何准备这 4 样签名材料？见 **[APPLE_SIGNING.md](APPLE_SIGNING.md)**（含无 Mac 环境下用 openssl 生成 p12 的方法）。
+
 ## 功能运行截图
 
 `/workspace/screenshots/` 下为由 Web 版真实渲染生成的截图（手机视口 390×844，2x 高清）：
