@@ -65,7 +65,11 @@ flutter build ios --release
 
 ### 云端自动打包（推荐，无需 Mac）
 
-仓库已内置 `.github/workflows/build-ios.yml`，在 GitHub 托管的 macOS Runner 上自动构建并产出 IPA。完整步骤见 **[CLOUD_BUILD.md](CLOUD_BUILD.md)**。
+**首选 Codemagic**（免费账号每月 500 分钟 macOS M2，私有仓库可用）：仓库已内置 `codemagic.yaml`，用 GitHub 登录 Codemagic → Add application 选 `tmycw/flutter` → Start new build 选 `ios-verify`，即可云端编译验证。
+
+GitHub Actions 方案（`.github/workflows/build-ios.yml`）也可用于**公开仓库**或**付费账号**；免费账号私有仓库无法分配 macOS Runner（实测秒级取消）。
+
+完整步骤、配置说明与排障见 **[CLOUD_BUILD.md](CLOUD_BUILD.md)**。
 
 两种模式：
 

@@ -1,0 +1,47 @@
+# Codemagic 云端构建配置（免费账号每月 500 分钟 macOS M2 额度）
+#
+# 用法：
+#   1. 用 GitHub 账号登录 https://codemagic.io
+#   2. Add application → 选择 tmycw/flutter 仓库 → 选择 codemagic.yaml
+#   3. 点击 Start new build → 选择 ios-verify 工作流
+#
+# 当前配置：仅验证构建（无需签名证书），产出未签名 .app，验证云端编译链路。
+# 后续如需正式 IPA，见 CLOUD_BUILD.md 关于签名证书的说明。
+
+workflows:
+  ios-verify:
+    name: iOS 构建验证（无签名）
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: 3.0.0        # 与项目一致，避免新版 API 兼容问题
+      xcode: latest
+      cocoapods: default
+      vars:
+        BUNDLE_ID: com.tuma.flutterDemoApp
+    cache:
+      cache_paths:
+        - ~/.pub-cache
+        - $CM_BUILD_DIR/ios/Pods
+    scripts:
+      - name: 获取 Flutter 依赖
+        script: flutter pub get
+      - name: 安装 CocoaPods
+        script: |
+          cd ios
+          pod install --repo-update
+      - name: iOS 构建（无签名，验证编译链路）
+        script: |
+          flutter build ios --release --no-codesign
+      - name: 验证产物
+        script: |
+          APP=$(find build/ios -name "Runner.app" -type d | head -1)
+          if [ -z "$APP" ]; then
+            echo "❌ 未找到 Runner.app，构建失败"
+            exit 1
+          fi
+          echo "✅ iOS App 云端编译成功: $APP"
+          echo "   大小: $(du -sh "$APP" | cut -f1)"
+          ls -la "$APP" | head -10
+    artifacts:
+      - build/ios/iphoneos/Runner.app
