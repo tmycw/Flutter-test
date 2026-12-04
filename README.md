@@ -65,7 +65,7 @@ flutter build ios --release
 
 ### 云端自动打包（推荐，无需 Mac）
 
-**首选 Codemagic**（免费账号每月 500 分钟 macOS M2，私有仓库可用）：仓库已内置 `codemagic.yaml`，用 GitHub 登录 Codemagic → Add application 选 `tmycw/flutter` → Start new build 选 `ios-verify`，即可云端编译验证。
+**首选 Codemagic**（免费账号每月 500 分钟 macOS M2，私有仓库可用）：仓库已内置 `codemagic.yaml`，用 GitHub 登录 Codemagic → Add application 选 `tmycw/flutter` → Start new build 选 `ios-verify`，即可云端编译并产出可侧载的未签名 IPA。
 
 GitHub Actions 方案（`.github/workflows/build-ios.yml`）也可用于**公开仓库**或**付费账号**；免费账号私有仓库无法分配 macOS Runner（实测秒级取消）。
 
@@ -75,12 +75,14 @@ GitHub Actions 方案（`.github/workflows/build-ios.yml`）也可用于**公开
 
 | 模式 | 是否需要证书 | 产物 | 用途 |
 |------|--------------|------|------|
-| 快速验证 | 否 | 未签名 `.app` | 验证云端构建链路通畅 |
+| 快速验证 / 侧载 | 否 | 未签名 `.app` + `Runner-unsigned.ipa` | 验证构建链路；下载后用免费 Apple ID 重签装个人手机 |
 | 正式出包 | 是 | 可安装 `.ipa` | 真机安装 / TestFlight / 上架 |
 
 正式出包需在仓库 Secrets 配置 `IOS_CERTIFICATE`(.p12 base64)、`IOS_CERTIFICATE_PASSWORD`、`IOS_PROVISIONING_PROFILE`(base64)、`IOS_TEAM_ID`。触发方式：Actions 手动运行，或 `git tag v1.0 && git push --tags`。
 
 > 如何准备这 4 样签名材料？见 **[APPLE_SIGNING.md](APPLE_SIGNING.md)**（含无 Mac 环境下用 openssl 生成 p12 的方法）。
+>
+> **不想买 $99 开发者账号、只想装到自己手机？** 见 **[NO_APPLE_ID_INSTALL.md](NO_APPLE_ID_INSTALL.md)**：未签名 IPA + Sideloadly/AltStore + 免费 Apple ID（7 天重签），或 TrollStore 永久免签（完全不用 Apple ID）。
 
 ## 功能运行截图
 

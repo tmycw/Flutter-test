@@ -118,7 +118,11 @@ Codemagic 是 Flutter 官方生态的 CI（由 Flutter 工具公司 Nevercode �
 2. 在 `codemagic.yaml` 增加签名脚本：导入证书与描述文件到临时 keychain，然后把构建命令改为 `flutter build ipa --release --export-options-plist=ios/ExportOptions.plist`。
 3. 产物加 `build/ios/ipa/*.ipa`。
 
-### 5. 为什么 GitHub Actions 不行（实测记录）
+### 5. 不买开发者账号、只想装自己手机？
+
+见 `NO_APPLE_ID_INSTALL.md`：可用 `ios-verify` 产出的未签名 IPA，配合 Sideloadly / AltStore 与**免费 Apple ID** 重签安装（7 天有效、无需 $99）；或按系统版本用 TrollStore 永久免签（完全不用 Apple ID）。
+
+### 6. 为什么 GitHub Actions 不行（实测记录）
 
 | 验证项 | 结果 |
 |--------|------|

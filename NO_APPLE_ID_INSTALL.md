@@ -1,0 +1,81 @@
+# 不买开发者账号、只想装到个人手机：iOS 安装方案
+
+> 结论先说：**iOS 的硬性规则是所有 App 都必须被 Apple 认可的证书签名**。所以“完全不借助任何 Apple 账号”只有少数几条路（TrollStore / 企业签名商店 / 越狱），各有代价。
+> 对个人自用这个 demo，最现实的是：**用你已有的免费 Apple ID（不需要 $99 开发者账号）+ 侧载工具**，7 天重签一次。
+> 如果手机系统版本合适，**TrollStore 可以永久免签、完全不需要 Apple ID**。
+
+## 一、方案对比
+
+| 方案 | 需要 $99 开发者账号 | 需要你的 Apple ID | 有效期 | 需要电脑 | 稳定性 | 适合 |
+|---|---|---|---|---|---|---|
+| **Sideloadly**（推荐） | 否 | 是（免费账号即可） | 7 天，重签 | 是（首次/每周） | 高 | 最省事装自己的 IPA |
+| **AltStore** | 否 | 是（免费账号即可） | 7 天，自动刷新 | 是（AltServer 需常开） | 高 | 已在用 AltStore 生态 |
+| **SideStore** | 否 | 是（免费账号即可） | 7 天，手机端自动刷新 | 仅首次 | 中 | 不想每周插线，愿意折腾 |
+| **TrollStore**（巨魔） | 否 | **否** | **永久** | 安装时需要 | 中（依赖系统漏洞） | 老系统/受支持版本 |
+| 第三方企业签名商店 | 否 | **否** | 不定，可能掉签 | 否 | 低 | 临时尝鲜，别装敏感 App |
+| Codemagic + 开发者证书 | **是** | 是 | 1 年 | 否 | 最高 | 正式分发、上架、给别人用 |
+
+> Codemagic 官方文档明确：其 iOS 代码签名流程要求 **Apple Developer Program 会员**。所以走 Codemagic 出“正式可安装 IPA”绕不开 $99 年费；但走“未签名 IPA + 本地侧载”完全不需要。
+
+## 二、推荐路线：Codemagic 出包 → Sideloadly 重签安装
+
+### 1. 下载未签名 IPA
+
+1. 用 GitHub 登录 https://codemagic.io ，接入 `tmycw/flutter` 仓库（配置类型选 `codemagic.yaml`）。
+2. **Start new build** → 选择 `ios-verify` 工作流 → Start。
+3. 构建成功后，在 Artifacts 下载 **`Runner-unsigned.ipa`**。
+
+> 仓库中的 `codemagic.yaml` 已增加打包步骤：把构建出的 `Runner.app` 按标准 `Payload/Runner.app` 结构打成未签名 IPA。
+> 这个 IPA **不能直接点开安装**，必须先经第二步重签。
+
+### 2. 用 Sideloadly 签名并安装（Windows / macOS 通用）
+
+1. 下载 Sideloadly：<https://sideloadly.io/>
+2. Windows 需先安装 iTunes（提供设备驱动）；macOS 通常不用。
+3. 数据线连接 iPhone → 手机上点“信任此电脑”。
+4. **iOS 16 及以上**：先到 `设置 → 隐私与安全性 → 开发者模式` 打开开发者模式（会要求重启）。
+5. 打开 Sideloadly，把 `Runner-unsigned.ipa` 拖进窗口。
+6. 填入你的**免费 Apple ID** 邮箱和密码。建议在 [appleid.apple.com](https://appleid.apple.com) 生成**应用专用密码**填这里，不要把主账号密码交给第三方工具（AltStore 则强制要求应用专用密码）。
+7. 点 **Start**，等待签名 + 安装完成。
+8. 手机上到 `设置 → 通用 → VPN 与设备管理` → 点击你的 Apple ID 描述文件 → **信任**。
+9. 7 天后重复第 5–8 步重新签名即可。Sideloadly 也提供自动刷新选项，但电脑需保持在线且设备可达。
+
+> 免费账号限制：每个 App 签名 **7 天**有效；同一时间最多 **3 个**侧载 App；Apple 还会限制每周新建 App ID 的数量。我们这个 demo 只占 1 个名额。
+
+### 3. AltStore / SideStore 备选
+
+- **AltStore**：电脑装 AltServer，由它把 AltStore 装进手机；之后在 AltStore 内点 `+` 选择 IPA 签名安装。AltServer 运行且电脑与手机同网时，会每 7 天通过 Wi-Fi 自动续签。适合已经接受“电脑偶尔要开着”的人。
+- **SideStore**：AltStore 的开源分支，刷新在手机端完成，不用每周插电脑；安装时需 LocalDevVPN 等辅助工具。当前版本稳定性一般（历史上 0.6.4 曾被标记 DO NOT USE、0.7.0-alpha 出现过登录错误），动手前先看官方仓库最新 Release 说明，别在生产机上折腾。
+
+## 三、真正零 Apple ID 的方案
+
+### TrollStore（巨魔）—— 永久免签
+
+利用 CoreTrust 漏洞让 App 获得系统级信任，**安装后永久有效、不吊销、不受 7 天和 3 个 App 限制，完全不需要 Apple ID**。
+
+- **先查版本**：`设置 → 通用 → 关于本机` 看 iOS 版本。
+- **支持范围**：历史上覆盖 iOS/iPadOS **14.0 beta 2 ~ 16.6.1**、16.7 RC(20H18)、17.0；社区在 2026 年发布的 2.1.1 宣称扩展到 **iOS 14.0 ~ 18.5 及部分更高 beta**。**iOS 26 不支持**。
+- 支持范围会随 Apple 修补漏洞而变化，**以官方仓库 [opa334/TrollStore](https://github.com/opa334/TrollStore) 的最新 README 为准**。
+- 版本不在支持范围就装不了，**不要为了装它去升级系统**。
+
+### 第三方企业签名商店 —— 省事但有风险
+
+如 Scarlet、TutuApp、AppValley、爱思助手签名等，上传 IPA 由平台用共享企业证书签名，手机上不需要你的 Apple ID。
+
+- 风险 1：企业证书随时可能被 Apple 吊销，App 会集体闪退，恢复要看平台重新签。
+- 风险 2：来源不明的 IPA 可能被篡改。**不要在侧载 App 里登录网银、主邮箱等重要账号。**
+- 仅建议临时验证效果，不要作为长期方案。
+
+## 四、这个项目怎么选
+
+| 你的情况 | 建议 |
+|---|---|
+| 只想自己手机上看看效果，不想花钱 | Codemagic 下载 `Runner-unsigned.ipa` → Sideloadly + 免费 Apple ID 重签 → 7 天后续签 |
+| 手机系统版本在 TrollStore 支持范围，愿意折腾 | TrollStore 一次安装，永久免签，全程不用 Apple ID |
+| 想长期稳定地发给别人安装 | 只能走 $99 开发者账号 + Ad Hoc/TestFlight，见 `APPLE_SIGNING.md` 和 `CLOUD_BUILD.md` |
+
+## 五、安全提醒
+
+1. 不要向任何第三方工具提供 Apple ID 的主密码；用**应用专用密码**。
+2. 侧载的 App 不要登录重要账号，尤其不要存支付信息。
+3. 只对自己信任的 IPA 做签名分发；本项目源码和构建产物都在你的私有仓库里，来源可控。

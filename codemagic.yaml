@@ -5,8 +5,10 @@
 #   2. Add application → 选择 tmycw/flutter 仓库 → 选择 codemagic.yaml
 #   3. 点击 Start new build → 选择 ios-verify 工作流
 #
-# 当前配置：仅验证构建（无需签名证书），产出未签名 .app，验证云端编译链路。
-# 后续如需正式 IPA，见 CLOUD_BUILD.md 关于签名证书的说明。
+# 当前配置：验证构建（无需签名证书），产出未签名 .app 和可侧载的未签名 IPA。
+# 未签名 IPA 可下载后用 Sideloadly / AltStore 配合免费 Apple ID 重签安装到个人手机，
+# 无需 $99 开发者账号；详见 NO_APPLE_ID_INSTALL.md。
+# 如需正式分发 IPA，见 CLOUD_BUILD.md 关于签名证书的说明。
 
 workflows:
   ios-verify:
@@ -33,7 +35,7 @@ workflows:
       - name: iOS 构建（无签名，验证编译链路）
         script: |
           flutter build ios --release --no-codesign
-      - name: 验证产物
+      - name: 验证产物并打包为可侧载的未签名 IPA
         script: |
           APP=$(find build/ios -name "Runner.app" -type d | head -1)
           if [ -z "$APP" ]; then
@@ -42,6 +44,13 @@ workflows:
           fi
           echo "✅ iOS App 云端编译成功: $APP"
           echo "   大小: $(du -sh "$APP" | cut -f1)"
-          ls -la "$APP" | head -10
+          # 把 .app 按标准 IPA 目录结构（Payload/Runner.app）打包，供 Sideloadly/AltStore 重签
+          rm -rf build/ios/sideload build/ios/Runner-unsigned.ipa
+          mkdir -p build/ios/sideload/Payload
+          cp -R "$APP" build/ios/sideload/Payload/Runner.app
+          (cd build/ios/sideload && zip -qr ../Runner-unsigned.ipa Payload)
+          ls -lh build/ios/Runner-unsigned.ipa
+          echo "✅ 未签名 IPA 已生成，下载后用免费 Apple ID 重签即可装到个人手机"
     artifacts:
       - build/ios/iphoneos/Runner.app
+      - build/ios/Runner-unsigned.ipa
