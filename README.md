@@ -1,6 +1,10 @@
 # Flutter 实验室 · Demo App
 
-一个基于 Flutter 3.0 / Material 3 的跨平台演示应用，包含首页、组件库、发现、我的四个页面，支持明暗主题切换。
+一个基于 **Flutter 3.44.9 / Material 3** 的跨平台演示应用，包含首页、组件库、发现、我的四个页面，支持明暗主题切换与持久化。
+
+> **架构**：已按最佳实践完成 feature-first + clean layers 重构（Riverpod + go_router + freezed + Repository），详见 **[REFACTORING.md](REFACTORING.md)**。
+>
+> 最佳实践与组件选型调研：[FLUTTER_344_BEST_PRACTICES.md](FLUTTER_344_BEST_PRACTICES.md) · [FLUTTER_PACKAGE_SELECTION.md](FLUTTER_PACKAGE_SELECTION.md)
 
 ## 功能
 
@@ -11,7 +15,7 @@
 
 ## 环境要求
 
-- Flutter 3.0.0+（Dart 2.17+）
+- Flutter 3.44.9+（Dart 3.12+）
 - Android：JDK 17、Android SDK（platform-tools / platforms;android-33 / build-tools;33.0.2）
 - iOS：macOS + Xcode + CocoaPods
 

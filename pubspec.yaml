@@ -30,10 +30,22 @@ dependencies:
   flutter:
     sdk: flutter
 
-
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
+
+  # ---- 状态管理 & 依赖注入（Riverpod 3.x：编译期安全、无需 BuildContext）----
+  flutter_riverpod: ^3.0.0
+  riverpod_annotation: ^3.0.0
+
+  # ---- 路由（官方推荐，深链/Web URL/守卫）----
+  go_router: ^17.0.0
+
+  # ---- 本地持久化（主题偏好）----
+  shared_preferences: ^2.5.0
+
+  # ---- 不可变数据模型（freezed）----
+  freezed_annotation: ^3.0.0
 
 dev_dependencies:
   flutter_test:
@@ -45,6 +57,11 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+
+  # ---- 代码生成（freezed / riverpod）----
+  build_runner: ^2.4.0
+  freezed: ^3.0.0
+  riverpod_generator: ^3.0.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

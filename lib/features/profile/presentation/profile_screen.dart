@@ -1,20 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// 我的页
-class ProfileScreen extends StatelessWidget {
-  final ThemeMode themeMode;
-  final ValueChanged<ThemeMode?> onThemeChanged;
-  final VoidCallback onReset;
+import '../../../core/constants.dart';
+import '../../../core/theme/theme_controller.dart';
 
-  const ProfileScreen({
-    super.key,
-    required this.themeMode,
-    required this.onThemeChanged,
-    required this.onReset,
-  });
+/// 我的页（主题状态由 themeModeProvider 全局管理，无需从父级传参）
+class ProfileScreen extends ConsumerWidget {
+  const ProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeMode = ref.watch(themeModeProvider);
+    final controller = ref.read(themeModeProvider.notifier);
     final isDark = themeMode == ThemeMode.dark ||
         (themeMode == ThemeMode.system &&
             MediaQuery.of(context).platformBrightness == Brightness.dark);
@@ -32,9 +29,9 @@ class ProfileScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
         children: [
-          _buildProfileHeader(context),
+          const _ProfileHeader(),
           const SizedBox(height: 24),
-          _buildSectionTitle('偏好设置'),
+          const _SectionTitle('偏好设置'),
           const SizedBox(height: 12),
           Card(
             child: Column(
@@ -42,8 +39,8 @@ class ProfileScreen extends StatelessWidget {
                 ListTile(
                   leading: const Icon(Icons.brightness_6_outlined),
                   title: const Text('外观模式'),
-                  subtitle: Text(_themeLabel(themeMode)),
-                  onTap: () => _showThemeSheet(context),
+                  subtitle: Text(themeMode.label),
+                  onTap: () => _showThemeSheet(context, themeMode, controller),
                 ),
                 const Divider(height: 1, indent: 56),
                 SwitchListTile(
@@ -51,14 +48,15 @@ class ProfileScreen extends StatelessWidget {
                   title: const Text('深色模式'),
                   subtitle: const Text('快捷切换明暗主题'),
                   value: isDark,
-                  onChanged: (v) =>
-                      onThemeChanged(v ? ThemeMode.dark : ThemeMode.light),
+                  onChanged: (v) => controller.setThemeMode(
+                    v ? ThemeMode.dark : ThemeMode.light,
+                  ),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 24),
-          _buildSectionTitle('应用信息'),
+          const _SectionTitle('应用信息'),
           const SizedBox(height: 12),
           Card(
             child: Column(
@@ -66,7 +64,7 @@ class ProfileScreen extends StatelessWidget {
                 const ListTile(
                   leading: Icon(Icons.info_outline),
                   title: Text('版本'),
-                  trailing: Text('1.0.0 (1)'),
+                  trailing: Text(AppConstants.version),
                 ),
                 const Divider(height: 1, indent: 56),
                 ListTile(
@@ -79,7 +77,7 @@ class ProfileScreen extends StatelessWidget {
                 ListTile(
                   leading: const Icon(Icons.restart_alt_outlined),
                   title: const Text('重置偏好'),
-                  onTap: onReset,
+                  onTap: () => controller.reset(),
                 ),
               ],
             ),
@@ -102,62 +100,11 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildProfileHeader(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 34,
-              backgroundColor: Theme.of(context)
-                  .colorScheme
-                  .primary
-                  .withValues(alpha: 0.12),
-              child: const Icon(Icons.person_outline, size: 34),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Flutter 开发者',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    '探索跨平台开发的无限可能',
-                    style: TextStyle(fontSize: 12, color: Colors.grey),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSectionTitle(String title) {
-    return Text(
-      title,
-      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-    );
-  }
-
-  String _themeLabel(ThemeMode mode) {
-    switch (mode) {
-      case ThemeMode.light:
-        return '浅色';
-      case ThemeMode.dark:
-        return '深色';
-      case ThemeMode.system:
-        return '跟随系统';
-    }
-  }
-
-  void _showThemeSheet(BuildContext context) {
+  void _showThemeSheet(
+    BuildContext context,
+    ThemeMode themeMode,
+    ThemeModeController controller,
+  ) {
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -183,12 +130,11 @@ class ProfileScreen extends StatelessWidget {
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
-              // Flutter 3.44 起用 RadioGroup 统一管理选中值，替代弃用的 groupValue/onChanged
               RadioGroup<ThemeMode>(
                 groupValue: themeMode,
                 onChanged: (v) {
                   if (v == null) return;
-                  onThemeChanged(v);
+                  controller.setThemeMode(v);
                   Navigator.pop(ctx);
                 },
                 child: Column(
@@ -196,7 +142,7 @@ class ProfileScreen extends StatelessWidget {
                   children: [
                     for (final mode in ThemeMode.values)
                       RadioListTile<ThemeMode>(
-                        title: Text(_themeLabel(mode)),
+                        title: Text(mode.label),
                         value: mode,
                       ),
                   ],
@@ -212,12 +158,65 @@ class ProfileScreen extends StatelessWidget {
   void _showAbout(BuildContext context) {
     showAboutDialog(
       context: context,
-      applicationName: 'Flutter 实验室',
+      applicationName: AppConstants.appName,
       applicationVersion: '1.0.0',
       applicationIcon: const Icon(Icons.flutter_dash, size: 40),
       children: const [
         Text('一个用于演示 Flutter 跨平台开发的 Demo 应用。'),
       ],
     );
+  }
+}
+
+class _ProfileHeader extends StatelessWidget {
+  const _ProfileHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 34,
+              backgroundColor: Theme.of(context)
+                  .colorScheme
+                  .primary
+                  .withValues(alpha: 0.12),
+              child: const Icon(Icons.person_outline, size: 34),
+            ),
+            const SizedBox(width: 16),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Flutter 开发者',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    '探索跨平台开发的无限可能',
+                    style: TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600));
   }
 }

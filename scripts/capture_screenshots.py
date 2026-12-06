@@ -31,7 +31,12 @@ def main():
         try:
             browser = p.chromium.launch(
                 headless=True,
-                args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"],
+                args=[
+                    "--no-sandbox",
+                    "--disable-dev-shm-usage",
+                    "--enable-unsafe-swiftshader",
+                    "--use-angle=swiftshader",
+                ],
             )
             browser_ok = True
         except Exception as e:
@@ -41,7 +46,12 @@ def main():
                 browser = p.chromium.launch(
                     headless=True,
                     executable_path="/usr/bin/chromium",
-                    args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"],
+                    args=[
+                        "--no-sandbox",
+                        "--disable-dev-shm-usage",
+                        "--enable-unsafe-swiftshader",
+                        "--use-angle=swiftshader",
+                    ],
                 )
                 browser_ok = True
             except Exception as e2:
@@ -62,9 +72,11 @@ def main():
             url = f"{BASE}/{query}"
             print(f"打开 {url}")
             page.goto(url, wait_until="domcontentloaded")
-            # 等待 Flutter 首帧渲染（canvas 出现且有内容）
-            page.wait_for_selector("flt-glass-pane", timeout=30000)
-            page.wait_for_timeout(2500)  # 给 canvas 绘制 & 动画稳定留时间
+            # Flutter 3.44 使用 CanvasKit/SkWasm 渲染器：
+            # 内容绘制在 <canvas> 上，flt-glass-pane 仅作容器（不可见），
+            # 因此等待 canvas 可见而非 flt-glass-pane。
+            page.wait_for_selector("canvas", state="visible", timeout=30000)
+            page.wait_for_timeout(3000)  # 给 canvas 绘制 & 动画稳定留时间
             path = os.path.join(OUT, f"{name}.png")
             page.screenshot(path=path, full_page=False)
             size = os.path.getsize(path)
