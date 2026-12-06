@@ -67,7 +67,8 @@ base64 -i profile.mobileprovision -o profile_base64.txt
 | `provisioning profile doesn't match` | Bundle ID 或 Team ID 不符 | 确认 App ID 为 `com.tuma.flutterDemoApp`，Team ID 正确 |
 | CocoaPods 安装失败 | 版本不兼容 | 已固定 `macos-14` + Flutter `3.0.0`，一般不会出现 |
 | `undefined method 'exists?' for class File`（Podfile 第 33 行） | Flutter 3.0 的 `podhelper.rb` 用了 Ruby 2.x 的 `File.exists?`，Ruby 3.2+ 已移除；Codemagic 新 Xcode 自带新 Ruby | `ios/Podfile` 顶部已加 `File.exists?` 兼容别名，且位于 `require podhelper` 之前；确保云端拉取的是最新代码 |
-| 部署目标过低 | 老 Xcode 模板 | 已将 `IPHONEOS_DEPLOYMENT_TARGET` 提升至 `12.0` |
+| 部署目标过低（支持范围 15.0~27.x，项目却写 12.0/11.0/9.0） | 新 Xcode 最低只支持 iOS 15，Flutter 3.0 模板仍是老值 | 已将 Runner 工程、`Podfile`、`AppFrameworkInfo.plist` 统一提升到 **15.0**，并在 `post_install` 里强制覆盖所有 Pods target |
+| 提示 “requires a selected Development Team” | `--no-codesign` 构建失败时 Flutter 的通用提示，**不是根因** | 忽略它，往上翻找真正的 error（如 deployment target / Podfile 报错） |
 | `verify-build` 成功但 `build-ipa` 失败 | 纯签名配置问题 | 对照上面表格检查 Secrets |
 
 ## 四、本地 Mac 打包（备选）

@@ -1,4 +1,4 @@
-platform :ios, '11.0'
+platform :ios, '15.0'
 
 # CocoaPods analytics 会拖慢构建速度
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
@@ -43,6 +43,11 @@ end
 
 post_install do |installer|
   installer.pods_project.targets.each do |target|
+    # Flutter 3.0 的 podspec 仍声明 iOS 9.0/11.0，但新 Xcode 最低只支持 15.0，
+    # 逐个 target 强制提升，否则 Pods 工程会在构建时报错。
+    target.build_configurations.each do |config|
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+    end
     flutter_additional_ios_build_settings(target)
   end
 end
