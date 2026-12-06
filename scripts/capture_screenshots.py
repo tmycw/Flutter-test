@@ -15,8 +15,9 @@ PAGES = [
     ("01_home", "?page=home&theme=light"),
     ("02_components", "?page=components&theme=light"),
     ("03_discover", "?page=discover&theme=light"),
-    ("04_profile", "?page=profile&theme=light"),
-    ("05_home_dark", "?page=home&theme=dark"),
+    ("04_stock", "?page=stock&theme=light"),
+    ("05_profile", "?page=profile&theme=light"),
+    ("06_home_dark", "?page=home&theme=dark"),
 ]
 
 # 手机视口 390x844，device_scale_factor=2 导出 780x1688 高清图

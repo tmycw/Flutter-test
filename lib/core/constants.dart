@@ -13,8 +13,15 @@ class AppConstants {
   static const String routeHome = '/';
   static const String routeComponents = '/components';
   static const String routeDiscover = '/discover';
+  static const String routeStock = '/stock';
   static const String routeProfile = '/profile';
 
   /// 本地存储键
   static const String prefThemeMode = 'theme_mode';
+  static const String prefWatchlist = 'stock_watchlist';
+
+  /// 股票行情：默认标的（A 股 长安汽车）
+  static const String defaultStockSymbol = 'sz000625';
+  static const String defaultStockName = '长安汽车';
+  static const String defaultStockCode = '000625';
 }

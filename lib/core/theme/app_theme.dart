@@ -51,6 +51,48 @@ class AppTheme {
           borderSide: BorderSide.none,
         ),
       ),
+      extensions: const [
+        MarketColors(
+          positive: Color(0xFFD32F2F), // A 股惯例：涨=红
+          negative: Color(0xFF2E9E5B), // 跌=绿
+          flat: Color(0xFF757575),
+        ),
+      ],
+    );
+  }
+}
+
+/// 行情涨跌色（A 股惯例：红涨绿跌），以 ThemeExtension 注入，随主题切换。
+@immutable
+class MarketColors extends ThemeExtension<MarketColors> {
+  const MarketColors({
+    required this.positive,
+    required this.negative,
+    required this.flat,
+  });
+
+  final Color positive;
+  final Color negative;
+  final Color flat;
+
+  Color of(double? value) =>
+      value == null ? flat : value > 0 ? positive : value < 0 ? negative : flat;
+
+  @override
+  MarketColors copyWith({Color? positive, Color? negative, Color? flat}) =>
+      MarketColors(
+        positive: positive ?? this.positive,
+        negative: negative ?? this.negative,
+        flat: flat ?? this.flat,
+      );
+
+  @override
+  MarketColors lerp(ThemeExtension<MarketColors>? other, double t) {
+    if (other is! MarketColors) return this;
+    return MarketColors(
+      positive: Color.lerp(positive, other.positive, t)!,
+      negative: Color.lerp(negative, other.negative, t)!,
+      flat: Color.lerp(flat, other.flat, t)!,
     );
   }
 }

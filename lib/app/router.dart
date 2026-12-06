@@ -8,6 +8,7 @@ import '../features/components/presentation/components_screen.dart';
 import '../features/discover/presentation/discover_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
+import '../features/stock/presentation/stock_screen.dart';
 
 /// 底部导航项定义（集中管理，视图与路径一一对应）
 const _destinations = [
@@ -27,6 +28,11 @@ const _destinations = [
     label: '发现',
   ),
   NavigationDestination(
+    icon: Icon(Icons.show_chart),
+    selectedIcon: Icon(Icons.query_stats),
+    label: '行情',
+  ),
+  NavigationDestination(
     icon: Icon(Icons.person_outline),
     selectedIcon: Icon(Icons.person),
     label: '我的',
@@ -37,6 +43,7 @@ const _routes = [
   AppConstants.routeHome,
   AppConstants.routeComponents,
   AppConstants.routeDiscover,
+  AppConstants.routeStock,
   AppConstants.routeProfile,
 ];
 
@@ -62,6 +69,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, __) => const DiscoverScreen(),
           ),
           GoRoute(
+            path: AppConstants.routeStock,
+            builder: (_, __) => const StockScreen(),
+          ),
+          GoRoute(
             path: AppConstants.routeProfile,
             builder: (_, __) => const ProfileScreen(),
           ),
@@ -77,6 +88,7 @@ String _initialLocation() {
   return switch (page) {
     'components' => AppConstants.routeComponents,
     'discover' => AppConstants.routeDiscover,
+    'stock' => AppConstants.routeStock,
     'profile' => AppConstants.routeProfile,
     _ => AppConstants.routeHome,
   };
