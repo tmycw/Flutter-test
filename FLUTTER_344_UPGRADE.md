@@ -77,12 +77,49 @@
 
 ## 四、验证结果
 
+复检时间：2026-12-06。SDK：`/opt/flutter-3.44.9`，Flutter 3.44.9 / Dart 3.12.2（stable）。
+
+### 4.1 配置一致性
+
+| 检查项 | 期望 | 实际 | 结果 |
+|---|---|---|---|
+| Flutter SDK | 3.44.9 | 3.44.9 (revision 6b182d2c75) | ✅ |
+| Dart SDK | 3.12.2 | 3.12.2 | ✅ |
+| `pubspec.yaml` SDK 约束 | `>=3.0.0 <4.0.0` | `>=3.0.0 <4.0.0` | ✅ |
+| `codemagic.yaml` flutter | 3.44.9 | 3.44.9 | ✅ |
+| 部署目标（AppFrameworkInfo.plist） | 15.0 | 15.0 | ✅ |
+| Podfile platform / 强制写回 | 15.0 | 15.0 | ✅ |
+
+### 4.2 旧 API 残留扫描
+
+扫描 `withOpacity` / `SegmentedButton` / `FilledButton` / `CardTheme(` / `surfaceVariant` / `WillPopScope` / `Theme.useMaterial3` 等 Flutter 3.0 时代写法：**无残留**。
+
+- 唯一命中 `groupValue:` 的是 `profile_screen.dart:188` 的 `RadioGroup.groupValue`——这是 3.44 的新 API 合法参数，不是已弃用的 `RadioListTile.groupValue`，属扫描误报，代码已正确迁移。
+- `CardThemeData` 在 `app_theme.dart` 出现 2 处，替换正确。
+
+### 4.3 UIScene 迁移完整性
+
+| 检查项 | 结果 |
+|---|---|
+| `AppDelegate.swift` 用 `@main` + `FlutterImplicitEngineDelegate` | ✅ |
+| `SceneDelegate.swift` 存在且继承 `FlutterSceneDelegate` | ✅ |
+| `Info.plist` 含 `UIApplicationSceneManifest` / `UISceneDelegateClassName` | ✅ |
+| `project.pbxproj` 中 SceneDelegate 引用 4 处（BuildFile/FileRef/group/Sources） | ✅ |
+
+### 4.4 构建与测试
+
 | 验证项 | 结果 |
 |---|---|
 | `flutter pub get` | ✅ 21 个依赖成功升级 |
 | `flutter analyze` | ✅ No issues found（零 error、零 warning） |
-| `flutter test` | ✅ 1/1 通过 |
-| `flutter build web --release` | ✅ 构建成功 |
+| `flutter test` | ✅ 1/1 通过（应用启动冒烟测试） |
+| `flutter build web --release` | ✅ 构建成功（产物 50M） |
+
+> Web 构建有 2 条非阻塞弃用提示：`index.html` 的 service worker 注册与 `FlutterLoader.loadEntrypoint`。它们只影响 Web 端旧初始化写法，不影响 iOS/Android 功能，也不影响本次闪退修复；改动涉及 PWA service worker 行为，为避免引入新问题暂保留，后续可单独升级 Web 初始化模板。
+
+### 4.5 Git 同步
+
+本地 `master` 与 `origin/main` 一致（HEAD `bc7d91c`），无 ahead，升级改动已全部推送。
 
 > iOS 真机构建在 Codemagic 云端进行（沙箱是 Linux 无 Xcode）。升级后用 `ios-verify` 工作流重新出包，新包采用 UIScene 生命周期，即可在 iOS 27 下正常启动。
 
