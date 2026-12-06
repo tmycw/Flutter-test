@@ -35,7 +35,11 @@
 3. 数据线连接 iPhone → 手机上点“信任此电脑”。
 4. **iOS 16 及以上**：先到 `设置 → 隐私与安全性 → 开发者模式` 打开开发者模式（会要求重启）。
 5. 打开 Sideloadly，把 `Runner-unsigned.ipa` 拖进窗口。
-6. 填入你的**免费 Apple ID** 邮箱和密码。建议在 [appleid.apple.com](https://appleid.apple.com) 生成**应用专用密码**填这里，不要把主账号密码交给第三方工具（AltStore 则强制要求应用专用密码）。
+6. 填入你的**免费 Apple ID** 账号和密码。注意以下几点：
+   - **Sideloadly 不支持应用专用密码**（密码框下方明确提示 `App-specific passwords are not supported`），必须填 Apple ID 的**主密码**。
+   - 账号如果是**中国大陆手机号注册**的，手机号前要加 `86`，且**不要带 `+` 和空格**：例如 `13800138000` 要填成 `8613800138000`。这是 `Login failed (-20970, hsc 200)` 的最常见原因。
+   - 如果该账号有关联的 iCloud 邮箱（如 `13800138000@icloud.com`），也可以填邮箱格式。
+   - 开了双重认证时，收到的 6 位验证码**直接接在密码后面**一起输入，不是单独一栏。
 7. 点 **Start**，等待签名 + 安装完成。
 8. 手机上到 `设置 → 通用 → VPN 与设备管理` → 点击你的 Apple ID 描述文件 → **信任**。
 9. 7 天后重复第 5–8 步重新签名即可。Sideloadly 也提供自动刷新选项，但电脑需保持在线且设备可达。
@@ -75,6 +79,17 @@
 | 想长期稳定地发给别人安装 | 只能走 $99 开发者账号 + Ad Hoc/TestFlight，见 `APPLE_SIGNING.md` 和 `CLOUD_BUILD.md` |
 
 ## 五、常见安装错误排查
+
+### `Login failed at init (-20970, hsc 200); Your account information was entered incorrectly`
+
+Sideloadly 登录 Apple ID 失败，**账号或密码格式不对**，不是 IPA 的问题。按下面顺序查：
+
+1. **手机号注册的账号**：前面必须加 `86`，不带 `+`、不带空格。如 `13800138000` → `8613800138000`。这是国内用户踩这个坑的最常见原因。
+2. **填了应用专用密码**：Sideloadly 明确不支持，必须填 Apple ID 主密码（AltStore 才是用应用专用密码，别搞混）。
+3. **开了双重认证**：6 位验证码要直接接在密码后面一起输入。
+4. 确认账号没被锁定（去 https://iforgot.apple.com 检查），密码大小写/特殊字符没输错。
+5. 网络问题：换网络、关 VPN/代理再试；Sideloadly 高级选项里把「身份验证」切到 **Remote**，或切换 Anisette 服务器。
+6. 仍失败：建议换一个**邮箱注册的 Apple ID 小号**来签名，手机号账号在第三方签名工具里兼容性较差。
 
 ### `0xe8008001 ApplicationVerificationFailed`（Failed to verify code signature of .../Payload/Runner.app）
 
