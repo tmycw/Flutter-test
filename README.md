@@ -82,7 +82,7 @@ GitHub Actions 方案（`.github/workflows/build-ios.yml`）也可用于**公开
 
 > 如何准备这 4 样签名材料？见 **[APPLE_SIGNING.md](APPLE_SIGNING.md)**（含无 Mac 环境下用 openssl 生成 p12 的方法）。
 >
-> **不想买 $99 开发者账号、只想装到自己手机？** 见 **[NO_APPLE_ID_INSTALL.md](NO_APPLE_ID_INSTALL.md)**：未签名 IPA + Sideloadly/AltStore + 免费 Apple ID（7 天重签），或 TrollStore 永久免签（完全不用 Apple ID）。
+> **不想买 $99 开发者账号、只想装到自己手机？** 见 **[INSTALL_MANUAL.md](INSTALL_MANUAL.md)**（端到端完整安装手册：云端出包 → Sideloadly 签名 → 手机信任 → 7 天续签，国内网络/VPN 实测通过）。方案对比与深入排障见 **[NO_APPLE_ID_INSTALL.md](NO_APPLE_ID_INSTALL.md)**。
 
 ## 功能运行截图
 

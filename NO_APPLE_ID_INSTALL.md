@@ -49,7 +49,10 @@
    - 信任后回桌面重新打开 App 即可。
 9. 7 天后重复第 5–8 步重新签名即可。Sideloadly 也提供自动刷新选项，但电脑需保持在线且设备可达。
 
-> 注意：信任证书时**手机必须联网**，iOS 要连 `ppq.apple.com` 验证证书。关掉 VPN/广告拦截 DNS，否则会显示“无法验证 App”。同一证书只需信任一次，之后该证书签的所有 App 都能直接打开。
+> 注意：**网络要分两个阶段看**：
+> - **电脑签名阶段**：Sideloadly 要连 Apple 服务器做登录和证书申请，国内网络经常超时/报 `-20970`。**实测配置稳定的 VPN/代理后即可成功**（这是本项目的实测结论）。高级选项里也可把「身份验证」切到 **Remote**、切换 Anisette 服务器。
+> - **手机信任阶段**：iOS 要连 `ppq.apple.com` 验证证书，保持联网即可；若开着 VPN 反而显示“无法验证 App”，就临时关掉手机 VPN 再点信任。
+> 同一证书只需信任一次，之后该证书签的所有 App 都能直接打开。
 
 > 免费账号限制：每个 App 签名 **7 天**有效；同一时间最多 **3 个**侧载 App；Apple 还会限制每周新建 App ID 的数量。我们这个 demo 只占 1 个名额。
 
@@ -94,7 +97,7 @@
 1. `设置 → 通用 → VPN 与设备管理`（旧版叫“描述文件与设备管理”）。
 2. 在 **开发者 App** 下找到名字是你 Apple ID 的项 → 点进去 → **信任 / 允许**。
 3. iOS 18+ 文案是 **“允许并重新启动”**，必须重启手机才生效。
-4. 保持联网（信任时要连苹果服务器验证证书），关掉 VPN。
+4. 保持联网（信任时要连苹果服务器验证证书）。若开着手机 VPN 导致“无法验证”，临时关掉再试。
 5. 列表里**找不到**开发者 App：说明 App 没装成功或签名没生效，回到 Sideloadly 重新签一次；确认 Sideloadly 显示 `Done`。
 6. 点了信任仍显示“无法验证”：证书可能已被吊销或过期，需用 Sideloadly 重新签名生成新证书。
 
@@ -108,7 +111,7 @@ Sideloadly 登录 Apple ID 失败，**账号或密码格式不对**，不是 IPA
 2. **填了应用专用密码**：Sideloadly 明确不支持，必须填 Apple ID 主密码（AltStore 才是用应用专用密码，别搞混）。
 3. **开了双重认证**：6 位验证码要直接接在密码后面一起输入。
 4. 确认账号没被锁定（去 https://iforgot.apple.com 检查），密码大小写/特殊字符没输错。
-5. 网络问题：换网络、关 VPN/代理再试；Sideloadly 高级选项里把「身份验证」切到 **Remote**，或切换 Anisette 服务器。
+5. **网络问题（国内用户高频）**：Sideloadly 签名时要连 Apple 服务器，国内网络常超时导致此错。**实测配置稳定的 VPN/代理后登录成功**；也可在高级选项里把「身份验证」切到 **Remote**、切换 Anisette 服务器。注意这和“手机信任阶段”相反——那边若开了 VPN 验证失败要临时关掉。
 6. 仍失败：建议换一个**邮箱注册的 Apple ID 小号**来签名，手机号账号在第三方签名工具里兼容性较差。
 
 ### `0xe8008001 ApplicationVerificationFailed`（Failed to verify code signature of .../Payload/Runner.app）
@@ -118,7 +121,7 @@ Sideloadly 登录 Apple ID 失败，**账号或密码格式不对**，不是 IPA
 按概率从高到低排查：
 
 1. **装的是未签名的 `Runner-unsigned.ipa`**（最常见）。Codemagic 的 `--no-codesign` 产物没有有效签名，直接拖进 iTunes / 爱思助手 / 3uTools 安装必然报这个错。**必须先经 Sideloadly / AltStore 用你的免费 Apple ID 重签，再装重签后的 IPA。**
-2. **重签其实失败了但工具没提示**。检查 Sideloadly 日志是否出现 `Signed successfully` / `Done`；Apple ID 或应用专用密码填错时，它可能生成了一个无效包。去 https://appleid.apple.com 重新生成应用专用密码再签一次。
+2. **重签其实失败了但工具没提示**。检查 Sideloadly 日志是否出现 `Signed successfully` / `Done`；Apple ID 或主密码填错时，它可能生成了一个无效包。用正确的 Apple ID 主密码重签（Sideloadly 不支持应用专用密码）。
 3. **Bundle ID 冲突**。设备上已有同 `com.tuma.flutterDemoApp` 的 App，且签名身份不同。在 Sideloadly 高级选项里改成唯一 Bundle ID（如 `com.tuma.flutterDemoApp.test01`）再签。
 4. **IPA 损坏或结构异常**。重新从 Codemagic 下载一次；确认是标准 `Payload/Runner.app` 结构。
 5. **用了第三方共享企业证书**。这类证书随时可能被 Apple 吊销，会报同样的错。改用自己免费 Apple ID 签名，不依赖共享证书。
@@ -130,6 +133,6 @@ Sideloadly 登录 Apple ID 失败，**账号或密码格式不对**，不是 IPA
 
 ## 六、安全提醒
 
-1. 不要向任何第三方工具提供 Apple ID 的主密码；用**应用专用密码**。
+1. Sideloadly 需要 Apple ID 主密码才能签名（它明确不支持应用专用密码）；只从官网 `sideloadly.io` 下载工具，不要用在来历不明的签名软件上。若不愿提供主密码，改用 AltStore（它用应用专用密码）。
 2. 侧载的 App 不要登录重要账号，尤其不要存支付信息。
 3. 只对自己信任的 IPA 做签名分发；本项目源码和构建产物都在你的私有仓库里，来源可控。
