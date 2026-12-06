@@ -33,7 +33,6 @@ migrate_working_dir/
 /build/
 
 # Web related
-lib/generated_plugin_registrant.dart
 
 # Symbolication related
 app.*.symbols
@@ -55,4 +54,3 @@ android/.gradle/
 *.iml
 /ios/Flutter/Generated.xcconfig
 /ios/Flutter/flutter_export_environment.sh
-/lib/generated_plugin_registrant.dart

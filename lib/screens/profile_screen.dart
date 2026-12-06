@@ -93,7 +93,7 @@ class ProfileScreen extends StatelessWidget {
                 color: Theme.of(context)
                     .colorScheme
                     .onSurface
-                    .withOpacity(0.4),
+                    .withValues(alpha: 0.4),
               ),
             ),
           ),
@@ -113,7 +113,7 @@ class ProfileScreen extends StatelessWidget {
               backgroundColor: Theme.of(context)
                   .colorScheme
                   .primary
-                  .withOpacity(0.12),
+                  .withValues(alpha: 0.12),
               child: const Icon(Icons.person_outline, size: 34),
             ),
             const SizedBox(width: 16),
@@ -183,16 +183,25 @@ class ProfileScreen extends StatelessWidget {
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
-              for (final mode in ThemeMode.values)
-                RadioListTile<ThemeMode>(
-                  title: Text(_themeLabel(mode)),
-                  value: mode,
-                  groupValue: themeMode,
-                  onChanged: (v) {
-                    onThemeChanged(v);
-                    Navigator.pop(ctx);
-                  },
+              // Flutter 3.44 起用 RadioGroup 统一管理选中值，替代弃用的 groupValue/onChanged
+              RadioGroup<ThemeMode>(
+                groupValue: themeMode,
+                onChanged: (v) {
+                  if (v == null) return;
+                  onThemeChanged(v);
+                  Navigator.pop(ctx);
+                },
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final mode in ThemeMode.values)
+                      RadioListTile<ThemeMode>(
+                        title: Text(_themeLabel(mode)),
+                        value: mode,
+                      ),
+                  ],
                 ),
+              ),
             ],
           ),
         ),

@@ -84,7 +84,7 @@ class _ComponentsScreenState extends State<ComponentsScreen> {
             _buildSegmented(),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
-              value: _dropdownValue,
+              initialValue: _dropdownValue,
               decoration: const InputDecoration(
                 labelText: '下拉选择',
                 prefixIcon: Icon(Icons.list_alt_outlined),
@@ -140,7 +140,7 @@ class _ComponentsScreenState extends State<ComponentsScreen> {
     final labels = ['日', '周', '月'];
     return Container(
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceVariant,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -154,7 +154,7 @@ class _ComponentsScreenState extends State<ComponentsScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 decoration: BoxDecoration(
                   color: selected
-                      ? Theme.of(context).colorScheme.primary.withOpacity(0.18)
+                      ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.18)
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(9),
                 ),

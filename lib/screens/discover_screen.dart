@@ -98,7 +98,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           color: Theme.of(context)
                               .colorScheme
                               .onSurface
-                              .withOpacity(0.3),
+                              .withValues(alpha: 0.3),
                         ),
                         const SizedBox(height: 12),
                         const Text('没有找到相关内容'),
@@ -123,7 +123,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                                   Container(
                                     padding: const EdgeInsets.all(12),
                                     decoration: BoxDecoration(
-                                      color: item.color.withOpacity(0.12),
+                                      color: item.color.withValues(alpha: 0.12),
                                       borderRadius: BorderRadius.circular(14),
                                     ),
                                     child: Icon(item.icon,
@@ -151,7 +151,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                                             color: Theme.of(context)
                                                 .colorScheme
                                                 .onSurface
-                                                .withOpacity(0.6),
+                                                .withValues(alpha: 0.6),
                                           ),
                                         ),
                                         const SizedBox(height: 8),
@@ -159,7 +159,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                                           padding: const EdgeInsets.symmetric(
                                               horizontal: 8, vertical: 3),
                                           decoration: BoxDecoration(
-                                            color: item.color.withOpacity(0.1),
+                                            color: item.color.withValues(alpha: 0.1),
                                             borderRadius:
                                                 BorderRadius.circular(8),
                                           ),
@@ -205,7 +205,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: item.color.withOpacity(0.12),
+                color: item.color.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Icon(item.icon, color: item.color, size: 32),
@@ -224,7 +224,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 color: Theme.of(context)
                     .colorScheme
                     .onSurface
-                    .withOpacity(0.7),
+                    .withValues(alpha: 0.7),
               ),
             ),
             const SizedBox(height: 24),

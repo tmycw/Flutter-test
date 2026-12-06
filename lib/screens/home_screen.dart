@@ -61,7 +61,7 @@ class HomeScreen extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF6750A4).withOpacity(0.28),
+            color: const Color(0xFF6750A4).withValues(alpha: 0.28),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -75,7 +75,7 @@ class HomeScreen extends StatelessWidget {
             child: Icon(
               Icons.flutter_dash,
               size: 160,
-              color: Colors.white.withOpacity(0.12),
+              color: Colors.white.withValues(alpha: 0.12),
             ),
           ),
           Padding(
@@ -87,7 +87,7 @@ class HomeScreen extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.18),
+                    color: Colors.white.withValues(alpha: 0.18),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: const Text(
@@ -108,7 +108,7 @@ class HomeScreen extends StatelessWidget {
                 Text(
                   '欢迎体验这个跨平台 Demo 应用，\n一套代码，构建 Android 与 iOS。',
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.85),
+                    color: Colors.white.withValues(alpha: 0.85),
                     fontSize: 14,
                     height: 1.6,
                   ),
@@ -141,7 +141,7 @@ class HomeScreen extends StatelessWidget {
                 subtitle,
                 style: TextStyle(
                   fontSize: 12,
-                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.55),
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55),
                 ),
               ),
             ],
@@ -177,7 +177,7 @@ class HomeScreen extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(9),
                     decoration: BoxDecoration(
-                      color: item.color.withOpacity(0.12),
+                      color: item.color.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(item.icon, color: item.color, size: 22),
@@ -198,7 +198,7 @@ class HomeScreen extends StatelessWidget {
                       color: Theme.of(context)
                           .colorScheme
                           .onSurface
-                          .withOpacity(0.5),
+                          .withValues(alpha: 0.5),
                     ),
                   ),
                 ],
@@ -220,7 +220,7 @@ class HomeScreen extends StatelessWidget {
             children: [
               ListTile(
                 leading: CircleAvatar(
-                  backgroundColor: item.color.withOpacity(0.12),
+                  backgroundColor: item.color.withValues(alpha: 0.12),
                   child: Icon(item.icon, color: item.color, size: 20),
                 ),
                 title: Text(item.title, style: const TextStyle(fontSize: 14)),
@@ -231,7 +231,7 @@ class HomeScreen extends StatelessWidget {
                     color: Theme.of(context)
                         .colorScheme
                         .onSurface
-                        .withOpacity(0.45),
+                        .withValues(alpha: 0.45),
                   ),
                 ),
                 onTap: () => _showMessage(context, item.title),
