@@ -22,6 +22,14 @@ def flutter_root
   raise "FLUTTER_ROOT not found in #{generated_xcode_build_settings_path}"
 end
 
+# Flutter 3.0 的 podhelper.rb 内部使用了 Ruby 2.x 的 File.exists?，
+# 而该方法在 Ruby 3.2+ 中已被移除。Codemagic 的 Xcode 自带较新 Ruby，
+# 这里在加载 podhelper 之前补一个别名，避免 `pod install` 报
+# "undefined method 'exists?' for class File"。
+class << File
+  alias_method :exists?, :exist? unless respond_to?(:exists?)
+end
+
 require File.expand_path(File.join('packages', 'flutter_tools', 'bin', 'podhelper'), flutter_root)
 
 flutter_ios_podfile_setup

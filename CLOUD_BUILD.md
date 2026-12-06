@@ -66,6 +66,7 @@ base64 -i profile.mobileprovision -o profile_base64.txt
 | `No signing certificate found` | p12 密码错或证书类型不对 | 确认用 `Apple Distribution` 证书，密码与 Secret 一致 |
 | `provisioning profile doesn't match` | Bundle ID 或 Team ID 不符 | 确认 App ID 为 `com.tuma.flutterDemoApp`，Team ID 正确 |
 | CocoaPods 安装失败 | 版本不兼容 | 已固定 `macos-14` + Flutter `3.0.0`，一般不会出现 |
+| `undefined method 'exists?' for class File`（Podfile 第 33 行） | Flutter 3.0 的 `podhelper.rb` 用了 Ruby 2.x 的 `File.exists?`，Ruby 3.2+ 已移除；Codemagic 新 Xcode 自带新 Ruby | `ios/Podfile` 顶部已加 `File.exists?` 兼容别名，且位于 `require podhelper` 之前；确保云端拉取的是最新代码 |
 | 部署目标过低 | 老 Xcode 模板 | 已将 `IPHONEOS_DEPLOYMENT_TARGET` 提升至 `12.0` |
 | `verify-build` 成功但 `build-ipa` 失败 | 纯签名配置问题 | 对照上面表格检查 Secrets |
 
