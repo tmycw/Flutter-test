@@ -74,7 +74,26 @@
 | 手机系统版本在 TrollStore 支持范围，愿意折腾 | TrollStore 一次安装，永久免签，全程不用 Apple ID |
 | 想长期稳定地发给别人安装 | 只能走 $99 开发者账号 + Ad Hoc/TestFlight，见 `APPLE_SIGNING.md` 和 `CLOUD_BUILD.md` |
 
-## 五、安全提醒
+## 五、常见安装错误排查
+
+### `0xe8008001 ApplicationVerificationFailed`（Failed to verify code signature of .../Payload/Runner.app）
+
+本质是 **iOS 在安装时校验 `Runner.app` 的代码签名没通过**。它不检查你的代码能不能跑，只检查签名是否合法、签名与包内容是否一致、证书/描述文件是否有效。
+
+按概率从高到低排查：
+
+1. **装的是未签名的 `Runner-unsigned.ipa`**（最常见）。Codemagic 的 `--no-codesign` 产物没有有效签名，直接拖进 iTunes / 爱思助手 / 3uTools 安装必然报这个错。**必须先经 Sideloadly / AltStore 用你的免费 Apple ID 重签，再装重签后的 IPA。**
+2. **重签其实失败了但工具没提示**。检查 Sideloadly 日志是否出现 `Signed successfully` / `Done`；Apple ID 或应用专用密码填错时，它可能生成了一个无效包。去 https://appleid.apple.com 重新生成应用专用密码再签一次。
+3. **Bundle ID 冲突**。设备上已有同 `com.tuma.flutterDemoApp` 的 App，且签名身份不同。在 Sideloadly 高级选项里改成唯一 Bundle ID（如 `com.tuma.flutterDemoApp.test01`）再签。
+4. **IPA 损坏或结构异常**。重新从 Codemagic 下载一次；确认是标准 `Payload/Runner.app` 结构。
+5. **用了第三方共享企业证书**。这类证书随时可能被 Apple 吊销，会报同样的错。改用自己免费 Apple ID 签名，不依赖共享证书。
+6. **手机上残留旧包**。先卸载同 Bundle ID 的旧 App，再装新签名的包。
+
+> 我们已把部署目标提升到 iOS 15.0，所以如果你手机是 iOS 14，会报的是 `DeviceOSVersionTooLow`（另一类错误），**不是** 0xe8008001——这条基本可以排除。
+>
+> 仍无法定位时，用 Mac 的“控制台”App 连上手机，看 `amfid` / `installd` 进程的报错，能精确定位是哪一级校验失败（证书链、摘要、entitlements）。
+
+## 六、安全提醒
 
 1. 不要向任何第三方工具提供 Apple ID 的主密码；用**应用专用密码**。
 2. 侧载的 App 不要登录重要账号，尤其不要存支付信息。
