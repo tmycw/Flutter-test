@@ -32,13 +32,16 @@ on:
 env:
   # 需满足 pubspec 中 Dart SDK >=3.3.0；按项目需要可调整为 3.44.x
   FLUTTER_VERSION: '3.24.5'
+  # macos-14 默认指向 arm64 runner（macos-14-arm64），部分账号不支持；
+  # 改用 Intel runner macos-13，兼容性最好。如需 arm64 可改为 macos-14 / macos-15。
+  IOS_RUNNER: 'macos-13'
 
 jobs:
   # ============ 流程一：未签名 IPA（无需证书）============
   build-unsigned-ipa:
     name: 构建未签名 IPA
     if: github.event_name == 'push' || inputs.build_type == 'unsigned' || inputs.build_type == 'both'
-    runs-on: macos-14
+    runs-on: ${{ env.IOS_RUNNER }}
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
@@ -82,7 +85,7 @@ jobs:
   build-signed-ipa:
     name: 构建签名 IPA
     if: github.event_name == 'push' || inputs.build_type == 'signed' || inputs.build_type == 'both'
-    runs-on: macos-14
+    runs-on: ${{ env.IOS_RUNNER }}
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
