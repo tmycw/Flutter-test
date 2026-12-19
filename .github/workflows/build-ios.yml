@@ -1,0 +1,209 @@
+# iOS 打包工作流：未签名 IPA + 签名 IPA 双流程
+# 触发方式：
+#   1) 手动：Actions → Build iOS → Run workflow，可选择 unsigned / signed / both
+#   2) 自动：推送 v* 标签时同时产出未签名 IPA 与签名 IPA
+#
+# 未签名 IPA：无需任何 secret，产出可验证结构的未签名 .ipa（fits 结构，未签名不可直接安装）
+# 签名 IPA：需在 Settings → Secrets and variables → Actions 配置：
+#   IOS_CERTIFICATE           distribution.p12 的 base64（base64 -i cert.p12）
+#   IOS_CERTIFICATE_PASSWORD  .p12 导入密码
+#   IOS_PROVISIONING_PROFILE  .mobileprovision 的 base64
+#   IOS_TEAM_ID               Apple Developer Team ID
+#   IOS_PROFILE_NAME          描述文件名称（与 provisioningProfiles 中的 key 对应）
+#   IOS_EXPORT_METHOD         可选：ad-hoc / app-store / development，默认 ad-hoc
+name: Build iOS (Unsigned / Signed IPA)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: '构建类型：未签名 / 签名 / 两者'
+        required: true
+        default: 'both'
+        type: choice
+        options:
+          - unsigned
+          - signed
+          - both
+  push:
+    tags:
+      - 'v*'
+
+env:
+  # 需满足 pubspec 中 Dart SDK >=3.3.0；按项目需要可调整为 3.44.x
+  FLUTTER_VERSION: '3.24.5'
+
+jobs:
+  # ============ 流程一：未签名 IPA（无需证书）============
+  build-unsigned-ipa:
+    name: 构建未签名 IPA
+    if: github.event_name == 'push' || inputs.build_type == 'unsigned' || inputs.build_type == 'both'
+    runs-on: macos-14
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 配置 Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: 获取依赖
+        run: flutter pub get
+
+      - name: 安装 CocoaPods 依赖
+        working-directory: ios
+        run: pod install --repo-update
+
+      - name: 构建（不签名）
+        run: flutter build ios --release --no-codesign
+
+      - name: 打包为未签名 IPA
+        run: |
+          cd build/ios/iphoneos
+          mkdir -p Payload
+          cp -R Runner.app Payload/
+          zip -qry ../../../flutter-demo-ios-unsigned.ipa Payload
+          cd ../../..
+          echo "=== 未签名 IPA 产物 ==="
+          ls -lh flutter-demo-ios-unsigned.ipa
+
+      - name: 上传未签名 IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-unsigned-ipa
+          path: flutter-demo-ios-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+  # ============ 流程二：签名 IPA（正式包）============
+  build-signed-ipa:
+    name: 构建签名 IPA
+    if: github.event_name == 'push' || inputs.build_type == 'signed' || inputs.build_type == 'both'
+    runs-on: macos-14
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 配置 Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: 获取依赖
+        run: flutter pub get
+
+      - name: 安装 CocoaPods 依赖
+        working-directory: ios
+        run: pod install --repo-update
+
+      - name: 选择 Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+
+      - name: 导入签名证书到临时 Keychain
+        env:
+          CERTIFICATE_P12: ${{ secrets.IOS_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+        run: |
+          if [ -z "$CERTIFICATE_P12" ]; then
+            echo "❌ 缺少 IOS_CERTIFICATE Secret，无法构建签名包。请配置 Secrets 或改用 unsigned 模式。"
+            exit 1
+          fi
+          KEYCHAIN_PATH=$RUNNER_TEMP/signing.keychain-db
+          echo -n "$CERTIFICATE_P12" | base64 --decode > $RUNNER_TEMP/cert.p12
+          security create-keychain -p "temp-password" $KEYCHAIN_PATH
+          security set-keychain-settings -lut 21600 $KEYCHAIN_PATH
+          security unlock-keychain -p "temp-password" $KEYCHAIN_PATH
+          security import $RUNNER_TEMP/cert.p12 -k $KEYCHAIN_PATH \
+            -P "$CERTIFICATE_PASSWORD" -A -t cert -f pkcs12
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -s -k "temp-password" $KEYCHAIN_PATH
+          security list-keychain -d user -s $KEYCHAIN_PATH
+          echo "✅ 证书已导入临时 keychain"
+
+      - name: 导入描述文件
+        env:
+          PROVISIONING_PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE }}
+        run: |
+          if [ -z "$PROVISIONING_PROFILE" ]; then
+            echo "❌ 缺少 IOS_PROVISIONING_PROFILE Secret。"
+            exit 1
+          fi
+          PP_DIR="$HOME/Library/MobileDevice/Provisioning Profiles"
+          mkdir -p "$PP_DIR"
+          echo -n "$PROVISIONING_PROFILE" | base64 --decode > "$PP_DIR/profile.mobileprovision"
+          echo "✅ 描述文件已导入"
+
+      - name: 生成 ExportOptions.plist
+        env:
+          TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          PROFILE_NAME: ${{ secrets.IOS_PROFILE_NAME }}
+          EXPORT_METHOD: ${{ secrets.IOS_EXPORT_METHOD }}
+        run: |
+          METHOD=${EXPORT_METHOD:-ad-hoc}
+          cat > ios/ExportOptions.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>method</key>
+              <string>${METHOD}</string>
+              <key>teamID</key>
+              <string>${TEAM_ID}</string>
+              <key>signingStyle</key>
+              <string>manual</string>
+              <key>provisioningProfiles</key>
+              <dict>
+                  <key>com.tuma.flutterDemoApp</key>
+                  <string>${PROFILE_NAME}</string>
+              </dict>
+              <key>uploadBitcode</key>
+              <false/>
+              <key>uploadSymbols</key>
+              <true/>
+              <key>compileBitcode</key>
+              <false/>
+          </dict>
+          </plist>
+          EOF
+          echo "✅ ExportOptions.plist 已生成（method=$METHOD）"
+
+      - name: 构建 Flutter 产物
+        run: flutter build ios --release --no-codesign
+
+      - name: 归档（签名）
+        env:
+          TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          PROFILE_NAME: ${{ secrets.IOS_PROFILE_NAME }}
+        run: |
+          xcodebuild -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -archivePath $RUNNER_TEMP/Runner.xcarchive \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
+            archive
+
+      - name: 导出签名 IPA
+        run: |
+          mkdir -p build/ios/ipa
+          xcodebuild -exportArchive \
+            -archivePath $RUNNER_TEMP/Runner.xcarchive \
+            -exportPath build/ios/ipa \
+            -exportOptionsPlist ios/ExportOptions.plist
+          echo "=== 签名 IPA 产物 ==="
+          ls -lh build/ios/ipa/
+
+      - name: 上传签名 IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-signed-ipa
+          path: build/ios/ipa/*.ipa
+          if-no-files-found: error
+          retention-days: 30

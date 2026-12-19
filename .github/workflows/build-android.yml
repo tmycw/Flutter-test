@@ -1,0 +1,119 @@
+# Android 打包工作流
+# 触发方式：
+#   1) 手动：Actions → Build Android → Run workflow，可选 APK / AAB / 两者
+#   2) 自动：推送 v* 标签时同时产出 APK 与 AAB
+#
+# 签名（可选）：在仓库 Settings → Secrets and variables → Actions 配置下列 secret 即产出签名包；
+# 未配置则自动产出未签名包（无需任何 secret 即可跑通）：
+#   ANDROID_KEYSTORE_B64   upload-keystore.jks 的 base64（base64 -w0 upload-keystore.jks）
+#   ANDROID_KEY_ALIAS      签名别名
+#   ANDROID_STORE_PASSWORD 密钥库密码
+#   ANDROID_KEY_PASSWORD   签名密钥密码
+name: Build Android (APK / AAB)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: '构建产物类型'
+        required: true
+        default: 'both'
+        type: choice
+        options:
+          - apk
+          - aab
+          - both
+  push:
+    tags:
+      - 'v*'
+
+env:
+  # 需满足 pubspec 中 Dart SDK >=3.3.0（Flutter >=3.19）；按项目需要可调整为 3.44.x
+  FLUTTER_VERSION: '3.24.5'
+  JAVA_VERSION: '17'
+
+jobs:
+  build-android:
+    name: 构建 Android 安装包
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 配置 Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: 配置 Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: 修复 Gradle 下载地址
+        # 仓库内 gradle-wrapper 指向本地 file:///opt/gradle/...，CI 上不存在，改为官方源
+        run: |
+          sed -i 's|^distributionUrl=.*|distributionUrl=https://services.gradle.org/distributions/gradle-7.4-all.zip|' android/gradle/wrapper/gradle-wrapper.properties
+          grep distributionUrl android/gradle/wrapper/gradle-wrapper.properties
+
+      - name: 配置签名（可选）
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KS_STORE_PASS: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KS_KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          import os, base64
+          p = 'android/app/build.gradle'
+          s = open(p, encoding='utf-8').read()
+          b64 = os.environ.get('KS_B64', '').strip()
+          if b64:
+              open('android/app/upload-keystore.jks', 'wb').write(base64.b64decode(b64))
+              with open('android/key.properties', 'w', encoding='utf-8') as f:
+                  f.write(f"storePassword={os.environ['KS_STORE_PASS']}\n")
+                  f.write(f"keyPassword={os.environ['KS_KEY_PASS']}\n")
+                  f.write(f"keyAlias={os.environ['KS_ALIAS']}\n")
+                  f.write("storeFile=upload-keystore.jks\n")
+              print('已配置发布签名：将产出签名包')
+          else:
+              s = s.replace('signingConfig signingConfigs.release',
+                            '// signingConfig signingConfigs.release  # 未签名 CI 构建')
+              open(p, 'w', encoding='utf-8').write(s)
+              print('未配置签名 secret：将产出未签名包')
+          PY
+
+      - name: 获取依赖
+        run: flutter pub get
+
+      - name: 环境检查
+        run: flutter doctor -v
+
+      - name: 构建 APK
+        if: github.event_name == 'push' || inputs.build_type == 'apk' || inputs.build_type == 'both'
+        run: flutter build apk --release
+
+      - name: 构建 AAB
+        if: github.event_name == 'push' || inputs.build_type == 'aab' || inputs.build_type == 'both'
+        run: flutter build appbundle --release
+
+      - name: 上传 APK
+        if: github.event_name == 'push' || inputs.build_type == 'apk' || inputs.build_type == 'both'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk-release
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: 上传 AAB
+        if: github.event_name == 'push' || inputs.build_type == 'aab' || inputs.build_type == 'both'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-aab-release
+          path: build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 30
