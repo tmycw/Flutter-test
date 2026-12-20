@@ -1,16 +1,16 @@
-# iOS 打包工作流：未签名 IPA + 签名 IPA 双流程
-# 触发方式：
-#   1) 手动：Actions → Build iOS → Run workflow，可选择 unsigned / signed / both
-#   2) 自动：推送 v* 标签时同时产出未签名 IPA 与签名 IPA
+# iOS 打包工作流：默认走 Apple 未签名打包（快速），签名包可选
 #
-# 未签名 IPA：无需任何 secret，产出可验证结构的未签名 .ipa（fits 结构，未签名不可直接安装）
-# 签名 IPA：需在 Settings → Secrets and variables → Actions 配置：
-#   IOS_CERTIFICATE           distribution.p12 的 base64（base64 -i cert.p12）
-#   IOS_CERTIFICATE_PASSWORD  .p12 导入密码
-#   IOS_PROVISIONING_PROFILE  .mobileprovision 的 base64
-#   IOS_TEAM_ID               Apple Developer Team ID
-#   IOS_PROFILE_NAME          描述文件名称（与 provisioningProfiles 中的 key 对应）
-#   IOS_EXPORT_METHOD         可选：ad-hoc / app-store / development，默认 ad-hoc
+# Runner 说明：macos-14 / macos-13 均已退役，退役标签不会报错而是无限排队。
+# 采用 macos-15（arm64 M1，当前有效标签，编译更快）。
+#
+# 触发方式：
+#   1) 手动：Actions → Build iOS → Run workflow，默认 unsigned（未签名）
+#   2) 自动：推送 v* 标签时产出未签名 IPA
+#
+# 未签名 IPA：无需任何 secret，flutter build ios --no-codesign 后封装为标准 IPA 结构
+# 签名 IPA（可选）：需配置 Secrets：
+#   IOS_CERTIFICATE / IOS_CERTIFICATE_PASSWORD / IOS_PROVISIONING_PROFILE
+#   IOS_TEAM_ID / IOS_PROFILE_NAME / IOS_EXPORT_METHOD(可选)
 name: Build iOS (Unsigned / Signed IPA)
 
 on:
@@ -19,7 +19,7 @@ on:
       build_type:
         description: '构建类型：未签名 / 签名 / 两者'
         required: true
-        default: 'both'
+        default: 'unsigned'
         type: choice
         options:
           - unsigned
@@ -32,16 +32,13 @@ on:
 env:
   # 需满足 pubspec 中 Dart SDK >=3.3.0；按项目需要可调整为 3.44.x
   FLUTTER_VERSION: '3.24.5'
-  # 注意：runs-on 不支持 env 上下文，runner 标签直接写在各 job 上。
-  # macos-14 默认指向 arm64 runner（macos-14-arm64），部分账号不支持；
-  # 已改用 Intel runner macos-13，兼容性最好。如需 arm64 可改为 macos-14 / macos-15。
 
 jobs:
-  # ============ 流程一：未签名 IPA（无需证书）============
+  # ============ 流程一：Apple 未签名 IPA（默认，快速）============
   build-unsigned-ipa:
     name: 构建未签名 IPA
     if: github.event_name == 'push' || inputs.build_type == 'unsigned' || inputs.build_type == 'both'
-    runs-on: macos-13
+    runs-on: macos-15
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
@@ -56,11 +53,17 @@ jobs:
       - name: 获取依赖
         run: flutter pub get
 
+      - name: 缓存 CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: ios/Pods
+          key: pods-${{ runner.os }}-${{ hashFiles('ios/Podfile.lock') }}
+
       - name: 安装 CocoaPods 依赖
         working-directory: ios
         run: pod install --repo-update
 
-      - name: 构建（不签名）
+      - name: 构建（Apple 未签名）
         run: flutter build ios --release --no-codesign
 
       - name: 打包为未签名 IPA
@@ -81,11 +84,11 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  # ============ 流程二：签名 IPA（正式包）============
+  # ============ 流程二：签名 IPA（可选，仅在明确选择时运行）============
   build-signed-ipa:
     name: 构建签名 IPA
-    if: github.event_name == 'push' || inputs.build_type == 'signed' || inputs.build_type == 'both'
-    runs-on: macos-13
+    if: inputs.build_type == 'signed' || inputs.build_type == 'both'
+    runs-on: macos-15
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
